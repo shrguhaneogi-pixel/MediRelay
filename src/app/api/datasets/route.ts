@@ -7,9 +7,16 @@ import { parseFacilityCsv, parseFacilityJson } from '@/lib/ingestion';
 import { logger } from '@/lib/logger';
 
 const DatasetUploadSchema = z.object({
-  name: z.string().trim().min(1, 'Dataset name is required'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Dataset name is required')
+    .max(120, 'Dataset name must be <= 120 characters'),
   format: z.enum(['csv', 'json']),
-  raw: z.string().min(1, 'Dataset payload is required'),
+  raw: z
+    .string()
+    .min(1, 'Dataset payload is required')
+    .max(2_200_000, 'Dataset payload exceeds maximum size'),
 });
 
 export async function GET(): Promise<NextResponse> {
@@ -86,25 +93,39 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const record = await createDataset({
-    name,
-    uploadedBy: auth.user.id,
-    payload: ingestion.data,
-  });
+  try {
+    const record = await createDataset({
+      name,
+      uploadedBy: auth.user.id,
+      payload: ingestion.data,
+    });
 
-  await recordAuditEvent(auth.user.id, 'DATASET_UPLOADED', record.id, {
-    name: record.name,
-    facilityCount: record.facilityCount,
-    format,
-  });
+    await recordAuditEvent(auth.user.id, 'DATASET_UPLOADED', record.id, {
+      name: record.name,
+      facilityCount: record.facilityCount,
+      format,
+    });
 
-  logger.info('Dataset uploaded', {
-    route: '/api/datasets',
-    requestId,
-    durationMs: Date.now() - startedAt,
-    status: 201,
-    meta: { datasetId: record.id, facilityCount: record.facilityCount },
-  });
+    logger.info('Dataset uploaded', {
+      route: '/api/datasets',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      status: 201,
+      meta: { datasetId: record.id, facilityCount: record.facilityCount },
+    });
 
-  return NextResponse.json({ dataset: record }, { status: 201 });
+    return NextResponse.json({ dataset: record }, { status: 201 });
+  } catch (err) {
+    logger.error('Failed to persist dataset', {
+      route: '/api/datasets',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      status: 500,
+      meta: { error: err instanceof Error ? err.message : 'Unknown error' },
+    });
+    return NextResponse.json(
+      { error: 'Failed to persist dataset' },
+      { status: 500 }
+    );
+  }
 }

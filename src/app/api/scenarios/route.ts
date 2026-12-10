@@ -85,7 +85,11 @@ const PipelineResultSchema: z.ZodType<PipelineResult> = z.object({
 });
 
 const CreateScenarioSchema = z.object({
-  title: z.string().trim().min(1, 'Scenario title is required'),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Scenario title is required')
+    .max(120, 'Scenario title must be <= 120 characters'),
   datasetId: z.string().uuid().nullable().optional(),
   stressConfig: StressTestConfigSchema,
   baselineResult: PipelineResultSchema,
@@ -150,36 +154,50 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const record = await createScenario({
-    title: parsed.data.title,
-    createdBy: auth.user.id,
-    datasetId: parsed.data.datasetId ?? null,
-    stressConfig: parsed.data.stressConfig,
-    baselineResult: parsed.data.baselineResult,
-    stressedResult: parsed.data.stressedResult,
-    latestBrief: parsed.data.latestBrief ?? null,
-    isPublicShare: parsed.data.isPublicShare ?? false,
-  });
+  try {
+    const record = await createScenario({
+      title: parsed.data.title,
+      createdBy: auth.user.id,
+      datasetId: parsed.data.datasetId ?? null,
+      stressConfig: parsed.data.stressConfig,
+      baselineResult: parsed.data.baselineResult,
+      stressedResult: parsed.data.stressedResult,
+      latestBrief: parsed.data.latestBrief ?? null,
+      isPublicShare: parsed.data.isPublicShare ?? false,
+    });
 
-  await recordAuditEvent(auth.user.id, 'SCENARIO_SAVED', record.id, {
-    slug: record.slug,
-    title: record.title,
-  });
+    await recordAuditEvent(auth.user.id, 'SCENARIO_SAVED', record.id, {
+      slug: record.slug,
+      title: record.title,
+    });
 
-  const alerts = checkClinicalThresholds(parsed.data.stressedResult, {
-    coldChainFailure: parsed.data.stressConfig.coldChainFailure,
-  });
-  if (alerts.length > 0) {
-    await dispatchAlertWebhook(alerts, auth.user.id);
+    const alerts = checkClinicalThresholds(parsed.data.stressedResult, {
+      coldChainFailure: parsed.data.stressConfig.coldChainFailure,
+    });
+    if (alerts.length > 0) {
+      await dispatchAlertWebhook(alerts, auth.user.id);
+    }
+
+    logger.info('Scenario saved', {
+      route: '/api/scenarios',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      status: 201,
+      meta: { slug: record.slug },
+    });
+
+    return NextResponse.json({ scenario: record }, { status: 201 });
+  } catch (err) {
+    logger.error('Failed to save scenario', {
+      route: '/api/scenarios',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      status: 500,
+      meta: { error: err instanceof Error ? err.message : 'Unknown error' },
+    });
+    return NextResponse.json(
+      { error: 'Failed to save scenario' },
+      { status: 500 }
+    );
   }
-
-  logger.info('Scenario saved', {
-    route: '/api/scenarios',
-    requestId,
-    durationMs: Date.now() - startedAt,
-    status: 201,
-    meta: { slug: record.slug },
-  });
-
-  return NextResponse.json({ scenario: record }, { status: 201 });
 }

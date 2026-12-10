@@ -12,45 +12,51 @@ import {
 } from '@/types/supply-chain';
 
 const BriefRequestSchema = z.object({
-  scenarioName: z.string().min(1),
+  scenarioName: z.string().trim().min(1).max(120),
   summary: z.object({
-    criticalStockoutsCount: z.number(),
-    totalExpiringUnitsAtRisk: z.number(),
-    expiringUnitsSavedByProposals: z.number(),
-    totalProposedTransferUnits: z.number(),
-    totalApprovedTransferUnits: z.number(),
-    totalProcurementGapUnits: z.number(),
+    criticalStockoutsCount: z.number().finite(),
+    totalExpiringUnitsAtRisk: z.number().finite(),
+    expiringUnitsSavedByProposals: z.number().finite(),
+    totalProposedTransferUnits: z.number().finite(),
+    totalApprovedTransferUnits: z.number().finite(),
+    totalProcurementGapUnits: z.number().finite(),
   }),
-  criticalForecasts: z.array(
-    z.object({
-      facilityId: z.string(),
-      medicineId: z.string(),
-      usableStock: z.number(),
-      daysOfStock: z.number().nullable(),
-      effectiveLeadTimeDays: z.number(),
-      riskLevel: z.enum(['critical', 'warning', 'healthy']),
-    })
-  ),
-  topProposals: z.array(
-    z.object({
-      id: z.string(),
-      medicineId: z.string(),
-      fromFacilityId: z.string(),
-      toFacilityId: z.string(),
-      quantity: z.number(),
-      expiryUnitsSaved: z.number(),
-      status: z.enum(['proposed', 'approved', 'rejected']),
-    })
-  ),
-  procurementGaps: z.array(
-    z.object({
-      facilityId: z.string(),
-      medicineId: z.string(),
-      recommendedOrderQty: z.number(),
-      confirmedIncomingTransfers: z.number(),
-      urgency: z.enum(['critical', 'warning', 'healthy']),
-    })
-  ),
+  criticalForecasts: z
+    .array(
+      z.object({
+        facilityId: z.string().max(64),
+        medicineId: z.string().max(64),
+        usableStock: z.number().finite(),
+        daysOfStock: z.number().finite().nullable(),
+        effectiveLeadTimeDays: z.number().finite(),
+        riskLevel: z.enum(['critical', 'warning', 'healthy']),
+      })
+    )
+    .max(20),
+  topProposals: z
+    .array(
+      z.object({
+        id: z.string().max(80),
+        medicineId: z.string().max(64),
+        fromFacilityId: z.string().max(64),
+        toFacilityId: z.string().max(64),
+        quantity: z.number().finite(),
+        expiryUnitsSaved: z.number().finite(),
+        status: z.enum(['proposed', 'approved', 'rejected']),
+      })
+    )
+    .max(20),
+  procurementGaps: z
+    .array(
+      z.object({
+        facilityId: z.string().max(64),
+        medicineId: z.string().max(64),
+        recommendedOrderQty: z.number().finite(),
+        confirmedIncomingTransfers: z.number().finite(),
+        urgency: z.enum(['critical', 'warning', 'healthy']),
+      })
+    )
+    .max(20),
 });
 
 type BriefRequest = z.infer<typeof BriefRequestSchema>;

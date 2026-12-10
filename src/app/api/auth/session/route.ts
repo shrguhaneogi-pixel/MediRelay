@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  constantTimeEqual,
+  getAuthSecret,
   getSessionUser,
+  isProductionRuntime,
   SESSION_COOKIE_NAME,
   signSessionCookieValue,
 } from '@/lib/auth';
@@ -40,25 +43,28 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const requiredPasscode = process.env.DEMO_ACCESS_PASSCODE;
-  if (requiredPasscode && parsed.data.passcode !== requiredPasscode) {
+  if (
+    requiredPasscode &&
+    !constantTimeEqual(parsed.data.passcode ?? '', requiredPasscode)
+  ) {
     return NextResponse.json(
       { error: 'Invalid demo access passcode' },
       { status: 403 }
     );
   }
 
-  const isProduction =
-    process.env.NODE_ENV === 'production' ||
-    process.env.VERCEL_ENV === 'production';
-
-  const secret =
-    process.env.AUTH_SECRET || (!isProduction ? 'dev-local-secret' : '');
+  const isProduction = isProductionRuntime();
+  const secret = getAuthSecret();
   if (!secret) {
     return NextResponse.json(
       { error: 'AUTH_SECRET is not configured on this server' },
       { status: 503 }
     );
   }
+
+  const isLocalHttp =
+    request.url.startsWith('http://localhost') ||
+    request.url.startsWith('http://127.0.0.1');
 
   const cookieValue = await signSessionCookieValue(parsed.data.role, secret);
   const response = NextResponse.json({
@@ -71,7 +77,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     value: cookieValue,
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProduction,
+    secure: isProduction && !isLocalHttp,
     path: '/',
     maxAge: 60 * 60 * 24,
   });

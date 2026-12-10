@@ -34,7 +34,7 @@ function buildRoleUser(role: UserRole, prefix: string): SessionUser {
   };
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
+export function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) {
     return false;
   }
@@ -43,6 +43,22 @@ function constantTimeEqual(a: string, b: string): boolean {
     mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return mismatch === 0;
+}
+
+export function isProductionRuntime(): boolean {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'production'
+  );
+}
+
+export function getAuthSecret(): string {
+  const configured =
+    process.env.AUTH_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
+  if (configured) {
+    return configured;
+  }
+  return isProductionRuntime() ? '' : 'dev-local-secret';
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -144,12 +160,9 @@ function parseCookieHeader(
 export async function getSessionUser(
   request?: Request
 ): Promise<SessionUser | null> {
-  const isProduction =
-    process.env.NODE_ENV === 'production' ||
-    process.env.VERCEL_ENV === 'production';
+  const isProduction = isProductionRuntime();
 
-  const cookieSecret =
-    process.env.AUTH_SECRET || (!isProduction ? 'dev-local-secret' : '');
+  const cookieSecret = getAuthSecret();
   const sessionCookie = parseCookieHeader(
     request?.headers.get('cookie'),
     SESSION_COOKIE_NAME
@@ -187,7 +200,8 @@ export async function getSessionUser(
   const authHeader = request?.headers.get('authorization');
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    const expectedSecret = process.env.AUTH_SECRET;
+    const expectedSecret =
+      process.env.AUTH_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
     if (
       expectedSecret &&
       expectedSecret.length > 0 &&
