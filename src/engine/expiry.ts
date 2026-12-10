@@ -1,4 +1,6 @@
+import { pairKey } from '@/engine/keys';
 import type {
+  Batch,
   BatchExpiryProjection,
   SimulationState,
   StockoutForecast,
@@ -14,17 +16,29 @@ export function computeExpiryProjections(
 ): BatchExpiryProjection[] {
   const projections: BatchExpiryProjection[] = [];
 
+  const forecastMap = new Map<string, StockoutForecast>();
+  for (const forecast of forecasts) {
+    forecastMap.set(pairKey(forecast.facilityId, forecast.medicineId), forecast);
+  }
+
+  const batchesByPair = new Map<string, Batch[]>();
+  for (const batch of state.batches) {
+    const key = pairKey(batch.facilityId, batch.medicineId);
+    const list = batchesByPair.get(key);
+    if (list) {
+      list.push(batch);
+    } else {
+      batchesByPair.set(key, [batch]);
+    }
+  }
+
   for (const facility of state.facilities) {
     for (const medicine of state.medicines) {
-      const forecast = forecasts.find(
-        (f) => f.facilityId === facility.id && f.medicineId === medicine.id
-      );
+      const key = pairKey(facility.id, medicine.id);
+      const forecast = forecastMap.get(key);
       const weightedDailyDemand = forecast ? forecast.weightedDailyDemand : 0;
 
-      const facilityBatches = state.batches
-        .filter(
-          (b) => b.facilityId === facility.id && b.medicineId === medicine.id
-        )
+      const facilityBatches = (batchesByPair.get(key) ?? [])
         .slice()
         .sort((a, b) => {
           if (a.expiryDaysFromNow !== b.expiryDaysFromNow) {

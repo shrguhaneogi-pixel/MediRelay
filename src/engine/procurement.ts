@@ -1,4 +1,6 @@
+import { pairKey } from '@/engine/keys';
 import type {
+  ConsumptionProfile,
   ProcurementRecommendation,
   SimulationState,
   StockoutForecast,
@@ -17,12 +19,32 @@ export function computeProcurementRecommendations(
 ): ProcurementRecommendation[] {
   const recommendations: ProcurementRecommendation[] = [];
 
-  for (const forecast of forecasts) {
-    const profile = state.consumptionProfiles.find(
-      (p) =>
-        p.facilityId === forecast.facilityId &&
-        p.medicineId === forecast.medicineId
+  const profileMap = new Map<string, ConsumptionProfile>();
+  for (const profile of state.consumptionProfiles) {
+    profileMap.set(pairKey(profile.facilityId, profile.medicineId), profile);
+  }
+
+  const approvedIncomingMap = new Map<string, number>();
+  for (const transfer of transferProposals) {
+    if (transfer.status !== 'approved') {
+      continue;
+    }
+    const key = pairKey(transfer.toFacilityId, transfer.medicineId);
+    approvedIncomingMap.set(
+      key,
+      (approvedIncomingMap.get(key) ?? 0) + transfer.quantity
     );
+  }
+
+  const existingPoMap = new Map<string, number>();
+  for (const po of state.purchaseOrders) {
+    const key = pairKey(po.facilityId, po.medicineId);
+    existingPoMap.set(key, (existingPoMap.get(key) ?? 0) + po.quantity);
+  }
+
+  for (const forecast of forecasts) {
+    const key = pairKey(forecast.facilityId, forecast.medicineId);
+    const profile = profileMap.get(key);
     const safetyStockDays = profile ? profile.safetyStockDays : 0;
 
     const safetyStockUnits = Math.ceil(
@@ -33,22 +55,8 @@ export function computeProcurementRecommendations(
         safetyStockUnits
     );
 
-    const confirmedIncomingTransfers = transferProposals
-      .filter(
-        (t) =>
-          t.toFacilityId === forecast.facilityId &&
-          t.medicineId === forecast.medicineId &&
-          t.status === 'approved'
-      )
-      .reduce((sum, t) => sum + t.quantity, 0);
-
-    const existingPurchaseOrders = state.purchaseOrders
-      .filter(
-        (po) =>
-          po.facilityId === forecast.facilityId &&
-          po.medicineId === forecast.medicineId
-      )
-      .reduce((sum, po) => sum + po.quantity, 0);
+    const confirmedIncomingTransfers = approvedIncomingMap.get(key) ?? 0;
+    const existingPurchaseOrders = existingPoMap.get(key) ?? 0;
 
     const netPosition =
       forecast.usableStock +

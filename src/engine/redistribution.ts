@@ -1,9 +1,17 @@
+import { pairKey } from '@/engine/keys';
 import type {
+  Batch,
   BatchExpiryProjection,
+  ConsumptionProfile,
   SimulationState,
   StockoutForecast,
   TransferProposal,
+  TransitRoute,
 } from '@/types/supply-chain';
+
+function routeKey(fromFacilityId: string, toFacilityId: string): string {
+  return `${fromFacilityId}->${toFacilityId}`;
+}
 
 /**
  * Deterministic inter-facility FEFO redistribution solver.
@@ -26,15 +34,51 @@ export function computeTransferProposals(
   const facilityMap = new Map(state.facilities.map((f) => [f.id, f]));
   const approvedSet = new Set(state.approvedTransferIds);
 
+  const profileMap = new Map<string, ConsumptionProfile>();
+  for (const profile of state.consumptionProfiles) {
+    profileMap.set(pairKey(profile.facilityId, profile.medicineId), profile);
+  }
+
+  const projectionByBatchId = new Map<string, BatchExpiryProjection>();
+  for (const proj of expiryProjections) {
+    projectionByBatchId.set(proj.batchId, proj);
+  }
+
+  const routeMap = new Map<string, TransitRoute>();
+  for (const route of state.transitRoutes) {
+    routeMap.set(routeKey(route.fromFacilityId, route.toFacilityId), route);
+  }
+
+  const forecastsByMed = new Map<string, StockoutForecast[]>();
+  for (const forecast of forecasts) {
+    const list = forecastsByMed.get(forecast.medicineId);
+    if (list) {
+      list.push(forecast);
+    } else {
+      forecastsByMed.set(forecast.medicineId, [forecast]);
+    }
+  }
+
+  const usableBatchesByMed = new Map<string, Batch[]>();
+  for (const batch of state.batches) {
+    if (batch.expiryDaysFromNow <= 0) {
+      continue;
+    }
+    const list = usableBatchesByMed.get(batch.medicineId);
+    if (list) {
+      list.push(batch);
+    } else {
+      usableBatchesByMed.set(batch.medicineId, [batch]);
+    }
+  }
+
   for (const medicine of state.medicines) {
-    const medForecasts = forecasts.filter((f) => f.medicineId === medicine.id);
+    const medForecasts = forecastsByMed.get(medicine.id) ?? [];
 
     const recipients = medForecasts
       .filter((f) => f.riskLevel === 'critical' || f.riskLevel === 'warning')
       .map((f) => {
-        const profile = state.consumptionProfiles.find(
-          (p) => p.facilityId === f.facilityId && p.medicineId === medicine.id
-        );
+        const profile = profileMap.get(pairKey(f.facilityId, medicine.id));
         const safetyStockDays = profile ? profile.safetyStockDays : 0;
         const targetUnits = Math.ceil(
           f.weightedDailyDemand * (f.effectiveLeadTimeDays + safetyStockDays)
@@ -65,9 +109,7 @@ export function computeTransferProposals(
       if (f.riskLevel !== 'healthy') {
         continue;
       }
-      const profile = state.consumptionProfiles.find(
-        (p) => p.facilityId === f.facilityId && p.medicineId === medicine.id
-      );
+      const profile = profileMap.get(pairKey(f.facilityId, medicine.id));
       const safetyStockDays = profile ? profile.safetyStockDays : 0;
       const safetyFloor = Math.ceil(f.weightedDailyDemand * safetyStockDays);
       const effectiveUsable = Math.floor(f.usableStock * shockFactor);
@@ -79,15 +121,10 @@ export function computeTransferProposals(
       }
     }
 
-    const donorBatches = state.batches
-      .filter(
-        (b) =>
-          b.medicineId === medicine.id &&
-          b.expiryDaysFromNow > 0 &&
-          donorFacilityState.has(b.facilityId)
-      )
+    const donorBatches = (usableBatchesByMed.get(medicine.id) ?? [])
+      .filter((b) => donorFacilityState.has(b.facilityId))
       .map((b) => {
-        const proj = expiryProjections.find((p) => p.batchId === b.id);
+        const proj = projectionByBatchId.get(b.id);
         const excessAtRisk = proj ? proj.excessUnitsAtRisk : 0;
         return {
           batch: b,
@@ -134,11 +171,7 @@ export function computeTransferProposals(
           continue;
         }
 
-        const route = state.transitRoutes.find(
-          (r) =>
-            r.fromFacilityId === fromFacilityId &&
-            r.toFacilityId === toFacility.id
-        );
+        const route = routeMap.get(routeKey(fromFacilityId, toFacility.id));
         if (!route) {
           continue;
         }

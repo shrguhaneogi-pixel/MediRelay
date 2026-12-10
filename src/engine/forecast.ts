@@ -1,4 +1,6 @@
+import { pairKey } from '@/engine/keys';
 import type {
+  ConsumptionProfile,
   RiskLevel,
   SimulationState,
   StockoutForecast,
@@ -27,6 +29,7 @@ function classifyRisk(
 
 /**
  * Computes deterministic stockout runway forecasts for every (facility, medicine) pair.
+ * Indexed by (facilityId, medicineId) for O(F * M + P + B) complexity.
  */
 export function computeStockoutForecasts(
   state: SimulationState
@@ -35,11 +38,33 @@ export function computeStockoutForecasts(
   const demandMultiplier = Math.max(0, state.modifiers.demandMultiplier);
   const extraLeadTimeDays = Math.max(0, state.modifiers.extraLeadTimeDays);
 
+  const profileMap = new Map<string, ConsumptionProfile>();
+  for (const profile of state.consumptionProfiles) {
+    profileMap.set(pairKey(profile.facilityId, profile.medicineId), profile);
+  }
+
+  const batchTotalsMap = new Map<
+    string,
+    { usableStock: number; expiredStock: number }
+  >();
+  for (const batch of state.batches) {
+    const key = pairKey(batch.facilityId, batch.medicineId);
+    const current = batchTotalsMap.get(key) ?? {
+      usableStock: 0,
+      expiredStock: 0,
+    };
+    if (batch.expiryDaysFromNow > 0) {
+      current.usableStock += batch.quantity;
+    } else {
+      current.expiredStock += batch.quantity;
+    }
+    batchTotalsMap.set(key, current);
+  }
+
   for (const facility of state.facilities) {
     for (const medicine of state.medicines) {
-      const profile = state.consumptionProfiles.find(
-        (p) => p.facilityId === facility.id && p.medicineId === medicine.id
-      );
+      const key = pairKey(facility.id, medicine.id);
+      const profile = profileMap.get(key);
 
       const base7d = profile ? profile.avgDailyConsumption7d : 0;
       const base30d = profile ? profile.avgDailyConsumption30d : 0;
@@ -49,18 +74,9 @@ export function computeStockoutForecasts(
         ((0.6 * base7d + 0.4 * base30d) * demandMultiplier).toFixed(4)
       );
 
-      let usableStock = 0;
-      let expiredStock = 0;
-
-      for (const batch of state.batches) {
-        if (batch.facilityId === facility.id && batch.medicineId === medicine.id) {
-          if (batch.expiryDaysFromNow > 0) {
-            usableStock += batch.quantity;
-          } else {
-            expiredStock += batch.quantity;
-          }
-        }
-      }
+      const stockTotals = batchTotalsMap.get(key);
+      const usableStock = stockTotals?.usableStock ?? 0;
+      const expiredStock = stockTotals?.expiredStock ?? 0;
 
       const daysOfStock =
         weightedDailyDemand > 0
