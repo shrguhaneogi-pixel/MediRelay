@@ -10,8 +10,10 @@ import type {
 } from '@/types/supply-chain';
 
 export const FacilityInventorySchema = z.object({
-  facilityId: z.string().trim().min(1, 'facilityId is required'),
-  name: z.string().trim().min(1, 'name is required'),
+  facilityId: z.string().trim().min(1, 'facilityId is required').max(64),
+  name: z.string().trim().min(1, 'name is required').max(120),
+  medicineId: z.string().trim().min(1).max(64).optional(),
+  medicineName: z.string().trim().min(1).max(120).optional(),
   currentStock: z
     .number()
     .finite('currentStock must be a finite number')
@@ -257,15 +259,24 @@ export function parseFacilityCsv(raw: string): IngestionResult {
       return idx !== undefined ? row[idx] : undefined;
     };
 
+    const getOptionalCell = (col: string): string | undefined => {
+      const idx = headerIndex.get(col);
+      return idx !== undefined ? row[idx]?.trim() : undefined;
+    };
+
     const currentStock = parseStrictNumber(getCell('currentStock'));
     const dailyDemand = parseStrictNumber(getCell('dailyDemand'));
     const leadTimeDays = parseStrictNumber(getCell('leadTimeDays'));
     const expiryDays = parseStrictNumber(getCell('expiryDays'));
     const coldChainRequired = parseStrictBoolean(getCell('coldChainRequired'));
+    const optionalMedicineId = getOptionalCell('medicineId');
+    const optionalMedicineName = getOptionalCell('medicineName');
 
     const candidate = {
       facilityId: getCell('facilityId') ?? '',
       name: getCell('name') ?? '',
+      ...(optionalMedicineId ? { medicineId: optionalMedicineId } : {}),
+      ...(optionalMedicineName ? { medicineName: optionalMedicineName } : {}),
       currentStock: currentStock ?? Number.NaN,
       dailyDemand: dailyDemand ?? Number.NaN,
       leadTimeDays: leadTimeDays ?? Number.NaN,
@@ -403,55 +414,106 @@ export function buildSimulationStateFromDataset(
     { x: 70, y: 60 },
   ];
 
-  const facilities: Facility[] = rows.map((row, idx) => ({
-    id: row.facilityId,
-    code: normalizeFacilityCode(row.facilityId, idx),
-    name: row.name,
-    region: `Ingested Sector ${idx + 1}`,
-    coldChainCapable: true,
-    coordinates: coordinatesPool[idx % coordinatesPool.length] ?? {
-      x: 50,
-      y: 50,
-    },
-  }));
+  // Deduplicate facilities by facilityId while preserving order
+  const facilityMap = new Map<string, Facility>();
+  for (const row of rows) {
+    if (!facilityMap.has(row.facilityId)) {
+      const idx = facilityMap.size;
+      facilityMap.set(row.facilityId, {
+        id: row.facilityId,
+        code: normalizeFacilityCode(row.facilityId, idx),
+        name: row.name,
+        region: `Ingested Sector ${idx + 1}`,
+        coldChainCapable: true,
+        coordinates: coordinatesPool[idx % coordinatesPool.length] ?? {
+          x: 50,
+          y: 50,
+        },
+      });
+    }
+  }
+  const facilities: Facility[] = Array.from(facilityMap.values());
 
   const coreMedicines = CHALLENGE_BASELINE_STATE.medicines.map((m) => ({
     ...m,
   }));
   const primaryMed = coreMedicines[0]!;
-  const maxLeadTime = rows.reduce(
-    (max, r) => Math.max(max, Math.round(r.leadTimeDays)),
-    primaryMed.defaultLeadTimeDays
-  );
+  const hasExplicitMedicines = rows.some((r) => Boolean(r.medicineId));
 
-  const medicines = coreMedicines.map((med, idx) =>
-    idx === 0
-      ? {
-          ...med,
-          defaultLeadTimeDays: maxLeadTime,
-          requiresColdChain: rows.some((r) => r.coldChainRequired),
+  let medicines = coreMedicines;
+  if (hasExplicitMedicines) {
+    const medMap = new Map(coreMedicines.map((m) => [m.id, m]));
+    for (const row of rows) {
+      const medId = row.medicineId ?? primaryMed.id;
+      const existing = medMap.get(medId);
+      if (existing) {
+        existing.defaultLeadTimeDays = Math.max(
+          existing.defaultLeadTimeDays,
+          Math.round(row.leadTimeDays)
+        );
+        if (row.coldChainRequired) {
+          existing.requiresColdChain = true;
         }
-      : med
-  );
+      } else {
+        medMap.set(medId, {
+          id: medId,
+          code: medId,
+          name: row.medicineName ?? medId,
+          category: 'Ingested Essential Medicine',
+          unit: 'packs',
+          requiresColdChain: row.coldChainRequired,
+          minimumUsableBufferDays: 7,
+          defaultLeadTimeDays: Math.round(row.leadTimeDays),
+          unitCostUsd: 4.0,
+          isChallengeCore: true,
+        });
+      }
+    }
+    medicines = Array.from(medMap.values());
+  } else {
+    const maxLeadTime = rows.reduce(
+      (max, r) => Math.max(max, Math.round(r.leadTimeDays)),
+      primaryMed.defaultLeadTimeDays
+    );
+    medicines = coreMedicines.map((med, idx) =>
+      idx === 0
+        ? {
+            ...med,
+            defaultLeadTimeDays: maxLeadTime,
+            requiresColdChain: rows.some((r) => r.coldChainRequired),
+          }
+        : med
+    );
+  }
 
   const batches: Batch[] = rows.map((row, idx) => ({
     id: `BAT-ING-${idx + 1}`,
     batchNumber: `ING-${row.facilityId}-${idx + 1}`,
     facilityId: row.facilityId,
-    medicineId: primaryMed.id,
+    medicineId: row.medicineId ?? primaryMed.id,
     quantity: Math.round(row.currentStock),
     expiryDaysFromNow: Math.round(row.expiryDays),
     receivedDaysAgo: 5,
   }));
 
-  const consumptionProfiles: ConsumptionProfile[] = rows.map((row) => ({
-    facilityId: row.facilityId,
-    medicineId: primaryMed.id,
-    avgDailyConsumption7d: row.dailyDemand,
-    avgDailyConsumption30d: row.dailyDemand,
-    safetyStockDays: Math.max(3, Math.round(row.leadTimeDays / 2)),
-    historicalDailyUsage: Array.from({ length: 14 }, () => row.dailyDemand),
-  }));
+  const profileMap = new Map<string, ConsumptionProfile>();
+  for (const row of rows) {
+    const medId = row.medicineId ?? primaryMed.id;
+    const key = `${row.facilityId}::${medId}`;
+    if (!profileMap.has(key)) {
+      profileMap.set(key, {
+        facilityId: row.facilityId,
+        medicineId: medId,
+        avgDailyConsumption7d: row.dailyDemand,
+        avgDailyConsumption30d: row.dailyDemand,
+        safetyStockDays: Math.max(3, Math.round(row.leadTimeDays / 2)),
+        historicalDailyUsage: Array.from({ length: 14 }, () => row.dailyDemand),
+      });
+    }
+  }
+  const consumptionProfiles: ConsumptionProfile[] = Array.from(
+    profileMap.values()
+  );
 
   const transitRoutes: TransitRoute[] = [];
   for (let i = 0; i < facilities.length; i++) {
