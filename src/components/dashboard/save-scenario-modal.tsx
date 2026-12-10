@@ -89,7 +89,11 @@ export function SaveScenarioModal({
             />
           </div>
 
-          {error ? <p className="text-xs text-critical">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-xs text-critical">
+              {error}
+            </p>
+          ) : null}
 
           <div className="flex justify-end gap-2">
             <button

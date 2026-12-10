@@ -142,7 +142,17 @@ export function RedistributionQueue(): React.ReactElement {
         <table className="w-full border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-surface-elevated">
             <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-              <th className="px-3.5 py-2.5 font-medium">
+              <th
+                scope="col"
+                aria-sort={
+                  sortKey === 'priority'
+                    ? sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+                className="px-3.5 py-2.5 font-medium"
+              >
                 <button
                   type="button"
                   onClick={() => toggleSort('priority')}
@@ -152,9 +162,19 @@ export function RedistributionQueue(): React.ReactElement {
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                 </button>
               </th>
-              <th className="px-3.5 py-2.5 font-medium">Route</th>
-              <th className="px-3.5 py-2.5 font-medium">Medicine / Batch</th>
-              <th className="px-3.5 py-2.5 text-right font-medium">
+              <th scope="col" className="px-3.5 py-2.5 font-medium">Route</th>
+              <th scope="col" className="px-3.5 py-2.5 font-medium">Medicine / Batch</th>
+              <th
+                scope="col"
+                aria-sort={
+                  sortKey === 'quantity'
+                    ? sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+                className="px-3.5 py-2.5 text-right font-medium"
+              >
                 <button
                   type="button"
                   onClick={() => toggleSort('quantity')}
@@ -164,7 +184,17 @@ export function RedistributionQueue(): React.ReactElement {
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                 </button>
               </th>
-              <th className="px-3.5 py-2.5 text-right font-medium">
+              <th
+                scope="col"
+                aria-sort={
+                  sortKey === 'shelfLife'
+                    ? sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+                className="px-3.5 py-2.5 text-right font-medium"
+              >
                 <button
                   type="button"
                   onClick={() => toggleSort('shelfLife')}
@@ -174,7 +204,17 @@ export function RedistributionQueue(): React.ReactElement {
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                 </button>
               </th>
-              <th className="px-3.5 py-2.5 text-right font-medium">
+              <th
+                scope="col"
+                aria-sort={
+                  sortKey === 'saved'
+                    ? sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+                className="px-3.5 py-2.5 text-right font-medium"
+              >
                 <button
                   type="button"
                   onClick={() => toggleSort('saved')}
@@ -184,9 +224,9 @@ export function RedistributionQueue(): React.ReactElement {
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                 </button>
               </th>
-              <th className="px-3.5 py-2.5 font-medium">Status</th>
+              <th scope="col" className="px-3.5 py-2.5 font-medium">Status</th>
               {!readOnly ? (
-                <th className="px-3.5 py-2.5 text-right font-medium">Actions</th>
+                <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Actions</th>
               ) : null}
             </tr>
           </thead>

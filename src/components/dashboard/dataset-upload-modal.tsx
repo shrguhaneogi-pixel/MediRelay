@@ -323,13 +323,13 @@ export function DatasetUploadModal({
                 <table className="w-full text-left font-mono text-[11px]">
                   <thead className="border-b border-border text-muted-foreground">
                     <tr>
-                      <th className="py-1 pr-3">Facility</th>
-                      <th className="py-1 pr-3">Name</th>
-                      <th className="py-1 pr-3">Stock</th>
-                      <th className="py-1 pr-3">Demand/d</th>
-                      <th className="py-1 pr-3">Lead (d)</th>
-                      <th className="py-1 pr-3">Expiry (d)</th>
-                      <th className="py-1">Cold Chain</th>
+                      <th scope="col" className="py-1 pr-3">Facility</th>
+                      <th scope="col" className="py-1 pr-3">Name</th>
+                      <th scope="col" className="py-1 pr-3">Stock</th>
+                      <th scope="col" className="py-1 pr-3">Demand/d</th>
+                      <th scope="col" className="py-1 pr-3">Lead (d)</th>
+                      <th scope="col" className="py-1 pr-3">Expiry (d)</th>
+                      <th scope="col" className="py-1">Cold Chain</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -363,9 +363,9 @@ export function DatasetUploadModal({
                 <table className="mt-2 w-full text-left font-mono text-[11px]">
                   <thead className="border-b border-critical/30">
                     <tr>
-                      <th className="py-1 pr-3">Row</th>
-                      <th className="py-1 pr-3">Field</th>
-                      <th className="py-1">Message</th>
+                      <th scope="col" className="py-1 pr-3">Row</th>
+                      <th scope="col" className="py-1 pr-3">Field</th>
+                      <th scope="col" className="py-1">Message</th>
                     </tr>
                   </thead>
                   <tbody>

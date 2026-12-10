@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyRound, LogOut, UserCheck } from 'lucide-react';
+import { useDialogEscape } from '@/hooks/use-dialog-escape';
 import type { SessionUser, UserRole } from '@/lib/auth';
 
 interface SessionState {
@@ -22,6 +23,25 @@ export function SessionAuthControl(): React.ReactElement {
   const [passcode, setPasscode] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useDialogEscape(menuOpen, () => setMenuOpen(false));
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return undefined;
+    }
+    function handlePointerDown(event: PointerEvent): void {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -110,10 +130,12 @@ export function SessionAuthControl(): React.ReactElement {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setMenuOpen((prev) => !prev)}
+        aria-expanded={menuOpen}
+        aria-haspopup="dialog"
         className="inline-flex items-center gap-1.5 rounded-md border border-signal/40 bg-signal/10 px-3 py-1.5 text-xs font-medium text-signal transition-colors hover:bg-signal/20"
       >
         <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,7 +181,9 @@ export function SessionAuthControl(): React.ReactElement {
           </div>
 
           {error ? (
-            <p className="mt-2 text-[11px] text-critical">{error}</p>
+            <p role="alert" className="mt-2 text-[11px] text-critical">
+              {error}
+            </p>
           ) : null}
         </div>
       ) : null}

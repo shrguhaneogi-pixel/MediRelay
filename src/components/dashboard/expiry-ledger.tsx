@@ -184,7 +184,17 @@ export function ExpiryLedger(): React.ReactElement {
           <table className="w-full border-collapse text-left text-sm">
             <thead className="sticky top-0 z-10 bg-surface-elevated">
               <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-                <th className="px-3.5 py-2.5 font-medium">
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'batch'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('batch')}
@@ -194,9 +204,19 @@ export function ExpiryLedger(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 font-medium">Facility</th>
-                <th className="px-3.5 py-2.5 font-medium">Medicine</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">
+                <th scope="col" className="px-3.5 py-2.5 font-medium">Facility</th>
+                <th scope="col" className="px-3.5 py-2.5 font-medium">Medicine</th>
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'quantity'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 text-right font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('quantity')}
@@ -206,7 +226,17 @@ export function ExpiryLedger(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 text-right font-medium">
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'expiry'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 text-right font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('expiry')}
@@ -216,8 +246,18 @@ export function ExpiryLedger(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 text-right font-medium">Consumed</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">
+                <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Consumed</th>
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'atRisk'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 text-right font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('atRisk')}
@@ -227,7 +267,7 @@ export function ExpiryLedger(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 font-medium">Utilization</th>
+                <th scope="col" className="px-3.5 py-2.5 font-medium">Utilization</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

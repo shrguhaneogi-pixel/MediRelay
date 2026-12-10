@@ -173,7 +173,17 @@ export function ProcurementGap(): React.ReactElement {
           <table className="w-full border-collapse text-left text-sm">
             <thead className="sticky top-0 z-10 bg-surface-elevated">
               <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-                <th className="px-3.5 py-2.5 font-medium">
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'facility'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('facility')}
@@ -183,8 +193,18 @@ export function ProcurementGap(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 font-medium">Medicine</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">
+                <th scope="col" className="px-3.5 py-2.5 font-medium">Medicine</th>
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'target'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 text-right font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('target')}
@@ -194,10 +214,20 @@ export function ProcurementGap(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 text-right font-medium">Usable</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">Approved In</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">Open POs</th>
-                <th className="px-3.5 py-2.5 text-right font-medium">
+                <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Usable</th>
+                <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Approved In</th>
+                <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Open POs</th>
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'orderQty'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 text-right font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('orderQty')}
@@ -207,7 +237,17 @@ export function ProcurementGap(): React.ReactElement {
                     <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </th>
-                <th className="px-3.5 py-2.5 font-medium">
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'urgency'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="px-3.5 py-2.5 font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('urgency')}

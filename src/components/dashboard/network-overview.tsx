@@ -229,7 +229,17 @@ export function NetworkOverview(): React.ReactElement {
           <table className="w-full border-collapse text-left text-sm">
             <thead className="sticky top-0 z-20 bg-surface-elevated">
               <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-                <th className="sticky left-0 z-30 bg-surface-elevated px-3.5 py-2.5 font-medium">
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortKey === 'medicine'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="sticky left-0 z-30 bg-surface-elevated px-3.5 py-2.5 font-medium"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('medicine')}
@@ -240,7 +250,18 @@ export function NetworkOverview(): React.ReactElement {
                   </button>
                 </th>
                 {visibleFacilities.map((f) => (
-                  <th key={f.id} className="px-3.5 py-2.5 font-medium">
+                  <th
+                    key={f.id}
+                    scope="col"
+                    aria-sort={
+                      sortKey === f.id
+                        ? sortDir === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : 'none'
+                    }
+                    className="px-3.5 py-2.5 font-medium"
+                  >
                     <button
                       type="button"
                       onClick={() => toggleSort(f.id)}
