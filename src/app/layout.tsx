@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Space_Grotesk, Inter, Geist_Mono } from 'next/font/google';
+import { Geist, IBM_Plex_Mono, Inter } from 'next/font/google';
 import './globals.css';
 
-const spaceGrotesk = Space_Grotesk({
+const geistSans = Geist({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-space-grotesk',
+  variable: '--font-geist-sans',
 });
 
 const inter = Inter({
@@ -14,10 +14,11 @@ const inter = Inter({
   variable: '--font-inter',
 });
 
-const geistMono = Geist_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ['latin'],
+  weight: ['400', '500', '600'],
   display: 'swap',
-  variable: '--font-geist-mono',
+  variable: '--font-ibm-plex-mono',
 });
 
 export const metadata: Metadata = {
@@ -34,9 +35,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${spaceGrotesk.variable} ${inter.variable} ${geistMono.variable}`}
+      className={`dark ${geistSans.variable} ${inter.variable} ${ibmPlexMono.variable}`}
     >
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased">
+      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-signal/25 selection:text-foreground">
         {children}
       </body>
     </html>
