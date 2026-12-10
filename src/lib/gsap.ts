@@ -1,28 +1,35 @@
 'use client';
 
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { Flip } from 'gsap/Flip';
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
+import {
+  CLINICAL_DURATION,
+  CLINICAL_EASE,
+  DrawSVGPlugin,
+  Flip,
+  gsap,
+  prefersReducedMotion,
+  ScrollTrigger,
+  useGSAP,
+} from '@/lib/gsap-setup';
 
 if (typeof window !== 'undefined') {
-  gsap.registerPlugin(useGSAP, Flip, DrawSVGPlugin, MotionPathPlugin);
+  gsap.registerPlugin(MotionPathPlugin);
 }
 
 export const MOTION_TOKENS = {
-  fast: 0.2,
-  base: 0.35,
+  fast: CLINICAL_DURATION.fast,
+  base: CLINICAL_DURATION.base,
   slow: 0.6,
-  easeOut: 'power2.out',
+  easeOut: CLINICAL_EASE,
   easeInOut: 'power2.inOut',
 } as const;
 
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-export { gsap, useGSAP, Flip, DrawSVGPlugin, MotionPathPlugin };
+export {
+  gsap,
+  useGSAP,
+  Flip,
+  ScrollTrigger,
+  DrawSVGPlugin,
+  MotionPathPlugin,
+  prefersReducedMotion,
+};
