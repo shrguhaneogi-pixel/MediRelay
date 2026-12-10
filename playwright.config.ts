@@ -26,6 +26,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DEV_MOCK_ROLE: 'ops_lead',
+      DATABASE_URL: '',
     },
   },
 });
