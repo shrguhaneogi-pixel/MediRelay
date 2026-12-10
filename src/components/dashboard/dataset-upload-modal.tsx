@@ -163,11 +163,11 @@ export function DatasetUploadModal({
       aria-label="Upload Facility Inventory Dataset"
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-surface">
+      <div className="overlay-surface flex max-h-[90vh] w-full max-w-2xl flex-col rounded-[12px] border border-border-strong bg-surface">
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <div className="flex items-center gap-2">
             <FileUp className="h-4 w-4 text-signal" aria-hidden="true" />
-            <h2 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
               Upload Facility Inventory Dataset
             </h2>
           </div>

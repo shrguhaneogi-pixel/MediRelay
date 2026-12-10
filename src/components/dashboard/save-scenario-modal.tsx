@@ -53,11 +53,11 @@ export function SaveScenarioModal({
       aria-label="Save Scenario Snapshot"
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4"
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface">
+      <div className="overlay-surface w-full max-w-md rounded-[12px] border border-border-strong bg-surface">
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <div className="flex items-center gap-2">
             <Save className="h-4 w-4 text-signal" aria-hidden="true" />
-            <h2 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
               Save Scenario Snapshot
             </h2>
           </div>

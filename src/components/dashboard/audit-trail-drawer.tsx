@@ -140,11 +140,11 @@ export function AuditTrailDrawer({
       aria-label="System Audit Trail & Runtime Status"
       className="no-print fixed inset-0 z-50 flex justify-end bg-background/70"
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface">
+      <div className="overlay-surface flex h-full w-full max-w-md flex-col border-l border-border-strong bg-surface">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-signal" aria-hidden="true" />
-            <h2 className="font-heading text-base font-semibold text-foreground">
+            <ShieldCheck className="h-4 w-4 text-clinical" aria-hidden="true" />
+            <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
               Audit Trail &amp; Runtime Mode
             </h2>
           </div>

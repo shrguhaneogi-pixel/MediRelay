@@ -49,16 +49,18 @@ export function StressTestPanel(): React.ReactElement {
   return (
     <section
       aria-label="What-If Stress Testing"
-      className="no-print rounded-lg border border-border bg-surface p-5"
+      className="no-print rounded-[10px] border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex items-center gap-2.5">
-          <Zap className="h-4 w-4 text-warning" aria-hidden="true" />
-          <h2 className="font-heading text-sm font-semibold text-foreground">
+          <span className="flex h-6 w-6 items-center justify-center rounded-[6px] border border-warning/30 bg-warning/10 text-warning">
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
             Interactive What-If Stress Testing
           </h2>
           {isStressActive ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-warning">
+            <span className="metric-value inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-0.5 text-[10px] font-medium uppercase text-warning">
               <span className="h-1.5 w-1.5 rounded-full bg-warning" />
               Stress Active
             </span>
