@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { ensureAuthenticated } from './helpers/auth';
 
 test('scenario persistence, history drawer, and read-only shared permalink', async ({
   page,
 }) => {
   await page.goto('/');
+  await ensureAuthenticated(page, 'ops_lead');
 
   await page.getByRole('button', { name: 'Save Scenario' }).click();
   const saveDialog = page.getByRole('dialog', {

@@ -22,3 +22,6 @@ jobs:
       - run: npm run test
       - run: npm run build
       - run: npm run test:e2e
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET || 'ci-ephemeral-auth-secret-32-chars' }}
+          DEMO_ACCESS_PASSCODE: ${{ secrets.DEMO_ACCESS_PASSCODE }}

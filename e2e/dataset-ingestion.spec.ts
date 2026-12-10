@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { ensureAuthenticated } from './helpers/auth';
 
 test('dataset ingestion: valid CSV recalculates dashboard and malformed CSV shows 422 row errors', async ({
   page,
 }) => {
   await page.goto('/');
+  await ensureAuthenticated(page, 'ops_lead');
 
   await page.getByRole('button', { name: 'Upload Dataset' }).click();
   const dialog = page.getByRole('dialog', {
